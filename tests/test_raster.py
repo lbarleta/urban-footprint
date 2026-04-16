@@ -3,7 +3,7 @@ import pytest
 from shapely.geometry import box
 
 from urban_footprint.constants import NODATA
-from urban_footprint.raster import BaseRaster, GHSLRaster
+from urban_footprint.datasources import BaseRaster, GHSLRaster
 
 # ---- static helpers ---------------------------------------------------------
 

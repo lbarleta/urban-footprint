@@ -28,6 +28,7 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
+where = ["src"]
 include = ["urban_footprint*"]
 
 [tool.pytest.ini_options]

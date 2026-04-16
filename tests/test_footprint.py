@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 
 from urban_footprint.constants import NODATA
-from urban_footprint.footprint.base import BaseFootprint
-from urban_footprint.footprint.nyu import NyuFootprint, _mean_func
+from urban_footprint.methods.base import BaseFootprint
+from urban_footprint.methods.nyu import NyuFootprint, _mean_func
 
 
 def test_base_footprint_is_abstract():

@@ -17,7 +17,7 @@ from shapely.geometry import Polygon
 
 from .._vendor.buffer_by_percentage import buffer_by_percentage
 from ..constants import NODATA
-from ..raster import BaseRaster
+from ..datasources import BaseRaster
 from .base import BaseFootprint
 
 logger = logging.getLogger(__name__)

@@ -6,9 +6,9 @@ Produces vectorized urban footprints from raster data
 
 ## Key structure
 
-- 'urban_footprint/footprint': base "method" class + specific implementations for methologies to compute urban footprints
-- 'urban_footprint/raster': base "raster data source" class + specific implementations for different data sources
-- 'urban_footprint/_vendor': external scripts incorporated in the codebase
+- 'src/urban_footprint/methods': base "method" class + specific implementations for methologies to compute urban footprints
+- 'src/urban_footprint/datasources': base "raster data source" class + specific implementations for different data sources
+- 'src/urban_footprint/_vendor': external scripts incorporated in the codebase
 
 
 ## Dos and Don'ts
