@@ -1,61 +1,67 @@
-"""Observation area definition and raster preprocessing."""
+"""Observation area definition."""
 
 import logging
 
-import pyproj
-from shapely.ops import transform
-
-from .constants import STANDARD_BUFFER, STANDARD_CRS
+from .constants import STANDARD_CRS
+from .io import load_vector
 
 logger = logging.getLogger(__name__)
 
 
 class ObservationArea:
-    """Defines a geographic observation area and preprocesses raster data within it.
+    """A geographic area of interest over which to compute urban footprints.
+
+    The constructor accepts anything :func:`urban_footprint.io.load_vector`
+    understands — a file path, a ``GeoDataFrame`` / ``GeoSeries``, a bare
+    shapely geometry, or an already-wrapped ``VectorData``. File handling,
+    CRS checks and geometry-validity checks live in ``io``; this class only
+    performs domain-level manipulation:
+
+    - optionally reprojecting the vector to ``STANDARD_CRS``, and
+    - selecting a single polygon from the (possibly multi-feature /
+      multi-part) input.
+
+    Raster clipping and preparation are invoked directly on the raster
+    source (``BaseRaster.clip`` / ``BaseRaster.prepare``), not here.
 
     Args:
-        polygon: A shapely Polygon or MultiPolygon geometry.
-        name: Name identifier for the observation area.
-        orig_crs: Original CRS of the polygon (if different from STANDARD_CRS).
+        source: Vector input — see :func:`load_vector`.
+        name: Identifier for the observation area.
+        crs: CRS to assign when ``source`` carries none (e.g., a bare
+            shapely geometry). Defaults to ``STANDARD_CRS``.
+        reproject: If True (default), reproject the vector to
+            ``STANDARD_CRS`` before extracting the geometry.
+        index: When the source contains multiple features, positional index
+            of the one to use.
+
+    Attributes:
+        name (str): Identifier.
+        crs (pyproj.CRS): CRS of :attr:`geometry`.
+        geometry (shapely.Polygon): The selected polygon.
     """
 
-    def __init__(self, polygon, name, orig_crs=None):
+    def __init__(self, source, name, *, crs=STANDARD_CRS, reproject=True, index=0):
         self.name = name
-        self.raster_data = None
-        self.raster_meta = None
-        self.processed_rasters = None
 
-        logger.info("Loading observation area...")
+        vector = load_vector(source, crs=crs)
+        if reproject:
+            vector = vector.reproject(STANDARD_CRS)
 
-        if not polygon.is_valid:
-            raise ValueError("Invalid polygon geometry.")
+        self.crs = vector.crs
+        self.geometry = self._select_polygon(vector, index)
+        logger.info("Observation area %r loaded.", name)
 
-        # Handle MultiPolygon by taking the first polygon
-        if polygon.geom_type == "MultiPolygon":
-            if len(polygon.geoms) > 1:
-                logger.warning("MultiPolygon detected — using only the first Polygon.")
-            polygon = polygon.geoms[0]
-
-        # Reproject if needed
-        if orig_crs and orig_crs != STANDARD_CRS:
-            logger.info("Reprojecting to standard CRS...")
-            project = pyproj.Transformer.from_proj(orig_crs, STANDARD_CRS)
-            self.geometry = transform(project.transform, polygon)
-        else:
-            self.geometry = polygon
-
-        logger.info("Observation area loaded successfully.")
-
-    def process_raster(self, raster, buffer=STANDARD_BUFFER):
-        """Clip the raster to this observation area and run source-specific preprocessing.
-
-        Delegates clipping to ``raster.clip()`` and preprocessing to
-        ``raster.prepare()``, so source-specific logic stays on the raster class.
-
-        Args:
-            raster: A ``BaseRaster`` subclass instance.
-            buffer: Buffer distance in meters around the observation area.
-        """
-        self.raster_data, self.raster_meta = raster.clip(self.geometry, buffer=buffer)
-        self.processed_rasters = raster.prepare(self.raster_data)
-        logger.info("Raster pre-processed.")
+    @staticmethod
+    def _select_polygon(vector, index):
+        """Reduce a multi-feature / multi-part vector to a single Polygon."""
+        if len(vector) > 1:
+            logger.warning(
+                "Vector source has %d features — using feature at index %d.",
+                len(vector), index,
+            )
+        geom = vector.gdf.geometry.iloc[index]
+        if geom.geom_type == "MultiPolygon":
+            if len(geom.geoms) > 1:
+                logger.warning("MultiPolygon detected — using only the first part.")
+            geom = geom.geoms[0]
+        return geom

@@ -26,8 +26,8 @@ class GHSLRaster(BaseRaster):
         2014: {"built": [3, 4, 5, 6], "not_built": [2]},
     }
 
-    def __init__(self, file_path, reclassification=None):
-        super().__init__(file_path)
+    def __init__(self, source, reclassification=None):
+        super().__init__(source)
         self.reclassification = reclassification or self.RECLASSIFICATION
 
     def prepare(self, clipped_array):

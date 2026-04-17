@@ -40,16 +40,18 @@ pip install -e ".[dev]"
 from urban_footprint import GHSLRaster, ObservationArea, NyuFootprint
 from urban_footprint.utils import save_geometry_to_vector
 
-# Load raster and define observation area
+# Load raster (must already be in EPSG:3857) and the observation area.
+# Both go through urban_footprint.io, which validates files and CRS.
 ghs = GHSLRaster("path/to/ghs_built_3857.tif")
-obs = ObservationArea(polygon=my_polygon, name="my_city")
+obs = ObservationArea("path/to/city_boundary.geojson", name="my_city")
 
-# Preprocess: clip & source-specific reclassification
-obs.process_raster(ghs)
+# Clip to the observation area, then run source-specific preprocessing
+clipped, meta = ghs.clip(obs.geometry)
+layers = ghs.prepare(clipped)
 
 # Compute the urban footprint for each prepared layer
-for label, layer in obs.processed_rasters.items():
-    fp = NyuFootprint(name=obs.name, raster_data=layer, raster_meta=obs.raster_meta)
+for label, layer in layers.items():
+    fp = NyuFootprint(name=obs.name, raster_data=layer, raster_meta=meta)
     fp.compute()
     if fp.footprint:
         save_geometry_to_vector(
@@ -59,6 +61,30 @@ for label, layer in obs.processed_rasters.items():
 
 See [`notebooks/quickstart.ipynb`](notebooks/quickstart.ipynb) for a full
 walkthrough with synthetic data.
+
+## Data ingestion
+
+All external data enters the package through `urban_footprint.io`, which
+returns lightweight dataclasses with a uniform `.crs` interface:
+
+```python
+from urban_footprint import load_raster, load_vector
+
+raster = load_raster("ghs_built_3857.tif")     # -> RasterData
+vector = load_vector("city_boundary.geojson")  # -> VectorData
+```
+
+| Input   | Accepted as `source`                                                | CRS policy                                                              |
+|---------|---------------------------------------------------------------------|-------------------------------------------------------------------------|
+| Raster  | path, `RasterData`                                                  | Must be `STANDARD_CRS` (EPSG:3857).                                     |
+| Vector  | path, `GeoDataFrame`, `GeoSeries`, shapely geometry, `VectorData`   | Any valid CRS; warn if non-standard. Reproject via `VectorData.reproject()`. |
+
+`RasterData` stores only the path and CRS; pixel data is read on demand
+inside a context manager (`with src.open() as ds: ...`), so large rasters are
+never held open or fully loaded into memory.
+
+`ObservationArea` and `BaseRaster` call these loaders internally, so in most
+cases you can just pass a path straight to their constructors.
 
 ## Extending
 

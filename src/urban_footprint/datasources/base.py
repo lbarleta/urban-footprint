@@ -4,11 +4,11 @@ import logging
 from abc import ABC, abstractmethod
 
 import numpy as np
-import rasterio
 import rasterio.mask
 import shapely.geometry
 
 from ..constants import NODATA, STANDARD_BUFFER
+from ..io import load_raster
 
 logger = logging.getLogger(__name__)
 
@@ -16,10 +16,10 @@ logger = logging.getLogger(__name__)
 class BaseRaster(ABC):
     """Abstract base class for raster data sources.
 
-    Handles loading and clipping. Subclasses implement ``prepare()`` to apply
-    source-specific preprocessing (reclassification, splitting multi-epoch
-    bands, normalization, etc.) and produce one or more labeled arrays ready
-    for footprint computation.
+    Handles loading (via :func:`urban_footprint.io.load_raster`) and clipping.
+    Subclasses implement ``prepare()`` to apply source-specific preprocessing
+    (reclassification, splitting multi-epoch bands, normalization, etc.) and
+    produce one or more labeled arrays ready for footprint computation.
 
     The ``prepare()`` contract is intentionally agnostic about temporal
     structure: sources with a temporal dimension (e.g., GHSL multi-epoch
@@ -37,32 +37,35 @@ class BaseRaster(ABC):
                 return {self.YEAR: clipped_array}
 
     Args:
-        file_path: Path to a raster file (e.g., GeoTIFF).
+        source: Anything accepted by :func:`load_raster` — a path to a
+            raster file or an already-validated ``RasterSource``.
     """
 
     #: Nodata fill value used when clipping/reclassifying. Override per-source
     #: if the underlying dataset uses a different sentinel.
     NODATA = NODATA
 
-    def __init__(self, file_path):
-        logger.info("Loading raster dataset...")
-        self.raw_raster = rasterio.open(file_path)
-        logger.info("Raster loaded successfully.")
+    def __init__(self, source):
+        self.source = load_raster(source)
 
     def clip(self, geometry, buffer=STANDARD_BUFFER):
         """Clip the raster to a geometry (with optional buffer in meters).
+
+        Opens the underlying file for the duration of the mask operation
+        only — no dataset handle is held between calls.
 
         Returns:
             tuple[ndarray, dict]: (clipped array of shape (bands, h, w),
             rasterio-style metadata dict).
         """
-        out_image, out_transform = rasterio.mask.mask(
-            self.raw_raster,
-            [shapely.geometry.mapping(geometry.buffer(buffer))],
-            crop=True,
-            nodata=self.NODATA,
-        )
-        out_meta = self.raw_raster.meta
+        with self.source.open() as dataset:
+            out_image, out_transform = rasterio.mask.mask(
+                dataset,
+                [shapely.geometry.mapping(geometry.buffer(buffer))],
+                crop=True,
+                nodata=self.NODATA,
+            )
+            out_meta = dict(dataset.meta)
         out_meta.update({
             "driver": "GTiff",
             "height": out_image.shape[1],
