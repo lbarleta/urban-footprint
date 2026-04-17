@@ -1,4 +1,4 @@
-"""src: Generate vector data for urban areas from satellite raster data."""
+"""Generate vector data for urban areas from satellite raster data."""
 
 from .datasources import BaseRaster, GHSLRaster
 from .io import RasterData, VectorData, load_raster, load_vector
