@@ -4,6 +4,7 @@
 
 Produces vectorized urban footprints from raster data
 
+
 ## Key structure
 
 - 'src/urban_footprint/methods': base "method" class + specific implementations for methologies to compute urban footprints
