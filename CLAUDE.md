@@ -22,3 +22,8 @@ Produces vectorized urban footprints from raster data.
 
 - Keep tests minimal
 - Only test realistic edge cases
+
+## Docs
+
+- Currently, the main way to document the project is through sample notebooks in notebooks/
+- README file should contain main instructions, but be kept small.

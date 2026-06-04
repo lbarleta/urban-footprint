@@ -1,13 +1,13 @@
 # urban-footprint
 
 Python package to generate vector data for contiguously urbanized areas from
-satellite-derived raster data. Human settlements often extend beyond
+satellite-derived rasters. Human settlements often extend beyond
 administrative boundaries, so this library uses raster inputs (e.g., built-up
 area grids, nighttime lights) to delineate the actual physical extent of cities.
 
-Currently ships with the **GHSL** built-up data source (`GHSLRaster`) and the
-**NYU Urban Extent** methodology (`NyuFootprint`, Angel et al. 2016). Both are
-extension points: add new data sources by subclassing `BaseRaster`, and new
+Currently ships with support to the **GHSL** built-up data source (`GHSLRaster`) 
+and the **NYU Urban Extent** methodology (`NyuFootprint`, Angel et al. 2016). 
+Both are extensible: add new data sources by subclassing `BaseRaster`, and new
 methodologies by subclassing `BaseFootprint`.
 
 Sections of the underlying code have been used in Barleta et al. (2020) and
@@ -125,15 +125,6 @@ GHSLRaster(path, reclassification={2014: GHSLRaster.RECLASSIFICATION[2014]})
 NyuFootprint(name, data, meta, radius=600, dist_fringe=150)
 ```
 
-## Development
-
-```bash
-# Run tests
-pytest
-
-# Lint
-ruff check .
-```
 
 ## References
 
