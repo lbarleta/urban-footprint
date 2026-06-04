@@ -1,5 +1,7 @@
 # urban-footprint
 
+In development: 0.1.0-dev
+
 Python package to generate vector data for contiguously urbanized areas from
 satellite-derived rasters. Human settlements often extend beyond
 administrative boundaries, so this library uses raster inputs (e.g., built-up
