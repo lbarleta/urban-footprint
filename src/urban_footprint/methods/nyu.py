@@ -223,6 +223,19 @@ class NyuFootprint(BaseFootprint):
                 ].unary_union
             )
 
+    def bands(self):
+        """Classified urban / suburban / fringe / captured polygons in the footprint.
+
+        Returns a GeoDataFrame with a ``class`` column, dissolved per class and
+        limited to features that intersect the main urban cluster. Call after
+        :meth:`compute`.
+        """
+        if self.footprint is None or self.final is None:
+            raise ValueError("bands() requires a successful compute() first.")
+        gdf = self.final.reset_index()
+        gdf = gdf[gdf.intersects(self.footprint)]
+        return gdf.dissolve(by="class").reset_index()[["class", "geometry"]]
+
     def calculate_metrics(self):
         """Calculate area metrics for the computed footprint."""
         overlap = self.urban_bands[

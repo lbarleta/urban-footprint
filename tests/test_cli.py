@@ -70,4 +70,7 @@ def test_run_with_local_raster(built_s_raster, tmp_path):
         "--out", str(out),
     ])
     assert rc == 0
-    assert (out / "demo_2020.geojson").exists()
+    result = gpd.read_file(out / "demo_2020.geojson")
+    assert "class" in result.columns
+    assert set(result["class"]).issubset({"urban", "suburban", "fringe", "captured"})
+    assert result.crs.to_epsg() == 4326

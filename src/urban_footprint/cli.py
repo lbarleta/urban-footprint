@@ -11,7 +11,7 @@ from pathlib import Path
 from .datasources import GHSBuiltS
 from .methods import NyuFootprint
 from .observation import ObservationArea
-from .utils import save_geometry_to_vector
+from .utils import save_vector
 
 
 def _slugify(name: str) -> str:
@@ -153,11 +153,13 @@ def run(argv: list[str] | None = None) -> int:
             print(f"{epoch}: no footprint found", file=sys.stderr)
             continue
         out_path = args.out / f"{_slugify(area.name)}_{epoch}.geojson"
-        save_geometry_to_vector(fp.footprint, fp.raster_meta["crs"], out_path)
+        bands = fp.bands()
+        save_vector(bands, out_path)
         print(
             f"{epoch}: {fp.footprint.area / 1e6:.1f} km² "
             f"(urban {fp.metrics.get('urban_area_ha', 0):.0f} ha, "
-            f"suburban {fp.metrics.get('suburban_area_ha', 0):.0f} ha) "
+            f"suburban {fp.metrics.get('suburban_area_ha', 0):.0f} ha; "
+            f"classes: {', '.join(bands['class'].tolist())}) "
             f"→ {out_path}"
         )
         written += 1

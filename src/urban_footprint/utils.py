@@ -47,13 +47,21 @@ def save_raster(raster_data, raster_metadata, file):
         dst.write(raster_data)
 
 
+def save_vector(gdf, file):
+    """Save a GeoDataFrame to a vector file.
+
+    GeoJSON / JSON outputs are always reprojected to WGS84 (EPSG:4326),
+    matching the GeoJSON spec. Other formats keep the GeoDataFrame CRS.
+    """
+    out = gdf
+    if Path(file).suffix.lower() in {".geojson", ".json"}:
+        out = gdf.to_crs("EPSG:4326")
+    out.to_file(file)
+
+
 def save_geometry_to_vector(geometry, crs, file):
     """Save a shapely geometry to a vector file.
 
-    GeoJSON / JSON outputs are always reprojected to WGS84 (EPSG:4326),
-    matching the GeoJSON spec. Other formats keep ``crs``.
+    Convenience wrapper around :func:`save_vector` for a single geometry.
     """
-    gdf = gpd.GeoDataFrame(geometry=[geometry], crs=crs)
-    if Path(file).suffix.lower() in {".geojson", ".json"}:
-        gdf = gdf.to_crs("EPSG:4326")
-    gdf.to_file(file)
+    save_vector(gpd.GeoDataFrame(geometry=[geometry], crs=crs), file)
