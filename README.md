@@ -7,10 +7,12 @@ satellite-derived rasters. Human settlements often extend beyond
 administrative boundaries, so this library uses raster inputs (e.g., built-up
 area grids, nighttime lights) to delineate the actual physical extent of cities.
 
-Currently ships with support to the **GHSL** built-up data source (`GHSLRaster`) 
-and the **NYU Urban Extent** methodology (`NyuFootprint`, Angel et al. 2016). 
-Both are extensible: add new data sources by subclassing `BaseRaster`, and new
-methodologies by subclassing `BaseFootprint`.
+Currently ships with support for the **GHSL** built-up data sources —
+`GHSBuiltS` (GHS-BUILT-S R2023A, fetched on demand from the JRC) and
+`GHSLRaster` (legacy R2018A local files) — and the **NYU Urban Extent**
+methodology (`NyuFootprint`, Angel et al. 2016). Both are extensible: add new
+data sources by subclassing `BaseRaster`, and new methodologies by
+subclassing `BaseFootprint`.
 
 Sections of the underlying code have been used in Barleta et al. (2020) and
 Carrillo & Pérez (2024).
@@ -39,16 +41,22 @@ pip install -e ".[dev]"
 ## Quick start
 
 ```python
-from urban_footprint import GHSLRaster, ObservationArea, NyuFootprint
+from urban_footprint import GHSBuiltS, ObservationArea, NyuFootprint
 from urban_footprint.utils import save_geometry_to_vector
 
-# Load raster (must already be in EPSG:3857) and the observation area.
-# Both go through urban_footprint.io, which validates files and CRS.
-ghs = GHSLRaster("path/to/ghs_built_3857.tif")
-obs = ObservationArea("path/to/city_boundary.geojson", name="my_city")
+# Resolve the observation area from a place name (OSM Nominatim),
+# a point + radius, or a local vector file:
+obs = ObservationArea.from_place("Guadalajara, Mexico")
+# obs = ObservationArea.from_point(-103.35, 20.67, radius=15_000)
+# obs = ObservationArea("path/to/city_boundary.geojson", name="my_city")
+
+# Fetch GHS-BUILT-S tiles covering the area from the JRC (cached in
+# ~/.cache/urban-footprint, mosaicked across tile seams), or pass a
+# local raster path instead.
+ghs = GHSBuiltS.from_area(obs, epochs=(1990, 2020))
 
 # Clip to the observation area, then run source-specific preprocessing
-clipped, meta = ghs.clip(obs.geometry)
+clipped, meta = ghs.clip(obs)
 layers = ghs.prepare(clipped)
 
 # Compute the urban footprint for each prepared layer
@@ -78,8 +86,8 @@ vector = load_vector("city_boundary.geojson")  # -> VectorData
 
 | Input   | Accepted as `source`                                                | CRS policy                                                              |
 |---------|---------------------------------------------------------------------|-------------------------------------------------------------------------|
-| Raster  | path, `RasterData`                                                  | Must be `STANDARD_CRS` (EPSG:3857).                                     |
-| Vector  | path, `GeoDataFrame`, `GeoSeries`, shapely geometry, `VectorData`   | Any valid CRS; warn if non-standard. Reproject via `VectorData.reproject()`. |
+| Raster  | path, `RasterData`                                                  | Any projected CRS (meters); it becomes the working CRS of the analysis. Geographic CRS are rejected. |
+| Vector  | path, `GeoDataFrame`, `GeoSeries`, shapely geometry, `VectorData`   | Any valid CRS; kept native and reprojected to the raster CRS at clip time. |
 
 `RasterData` stores only the path and CRS; pixel data is read on demand
 inside a context manager (`with src.open() as ds: ...`), so large rasters are
