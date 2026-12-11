@@ -8,7 +8,6 @@ Produces vectorized urban footprints from raster data.
 
 - `src/urban_footprint/methods`: base "method" class + specific implementations for methodologies to compute urban footprints
 - `src/urban_footprint/datasources`: base "raster data source" class + specific implementations for different data sources
-- `src/urban_footprint/_vendor`: external scripts incorporated in the codebase
 
 
 ## Dos and Don'ts

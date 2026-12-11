@@ -15,9 +15,9 @@ import shapely.geometry
 from scipy.ndimage import generic_filter
 from shapely.geometry import Polygon
 
-from .._vendor.buffer_by_percentage import buffer_by_percentage
 from ..constants import NODATA
 from ..datasources import BaseRaster
+from ..utils import buffer_to_area_factor
 from .base import BaseFootprint
 
 logger = logging.getLogger(__name__)
@@ -211,7 +211,7 @@ class NyuFootprint(BaseFootprint):
 
         # Buffer each component proportionally to its area
         buffered = components.geometry.apply(
-            buffer_by_percentage, args=[self.buffer_prop, False]
+            buffer_to_area_factor, args=[self.buffer_prop]
         )
 
         if len(components) > 0:
