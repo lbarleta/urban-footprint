@@ -1,5 +1,7 @@
 """Output and geometry helpers."""
 
+from pathlib import Path
+
 import geopandas as gpd
 import numpy as np
 import rasterio
@@ -46,7 +48,12 @@ def save_raster(raster_data, raster_metadata, file):
 
 
 def save_geometry_to_vector(geometry, crs, file):
-    """Save a shapely geometry to a vector file (e.g., GeoJSON)."""
-    gpd.GeoSeries.from_wkt(
-        [geometry.wkt], name="geometry", crs=crs
-    ).to_frame().to_file(file)
+    """Save a shapely geometry to a vector file.
+
+    GeoJSON / JSON outputs are always reprojected to WGS84 (EPSG:4326),
+    matching the GeoJSON spec. Other formats keep ``crs``.
+    """
+    gdf = gpd.GeoDataFrame(geometry=[geometry], crs=crs)
+    if Path(file).suffix.lower() in {".geojson", ".json"}:
+        gdf = gdf.to_crs("EPSG:4326")
+    gdf.to_file(file)
