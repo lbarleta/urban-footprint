@@ -27,6 +27,9 @@ dev = [
     "ruff",
 ]
 
+[project.scripts]
+urban-footprint = "urban_footprint.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["urban_footprint*"]

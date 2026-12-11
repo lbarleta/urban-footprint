@@ -38,6 +38,24 @@ pip install -e .
 pip install -e ".[dev]"
 ```
 
+## CLI
+
+A thin console entry point wraps the same workflow:
+
+```bash
+# Resolve a place, fetch GHS-BUILT-S from the JRC, write footprints
+urban-footprint --place "Guadalajara, Mexico" --epochs 1990,2020 --out ./out
+
+# Or a point + radius (no geocoding needed; use = when lon is negative)
+urban-footprint --point=-103.35,20.67 --radius 15000 --epochs 2020 --out ./out
+
+# Or local files
+urban-footprint --area city.geojson --raster built_s.tif --epochs 1990,2020 --out ./out
+```
+
+Pass `-v` for progress logs. Outputs one GeoJSON per epoch
+(`{slug}_{epoch}.geojson`, e.g. `guadalajara_mexico_2020.geojson`).
+
 ## Quick start
 
 ```python
