@@ -1,4 +1,3 @@
-import logging
 
 import geopandas as gpd
 import numpy as np
@@ -54,11 +53,18 @@ def test_load_raster_rejects_missing_crs(tmp_path):
         load_raster(path)
 
 
-def test_load_raster_rejects_wrong_crs(tmp_path):
+def test_load_raster_rejects_geographic_crs(tmp_path):
     path = tmp_path / "wgs84.tif"
     _write_raster(path, crs="EPSG:4326")
-    with pytest.raises(ValueError, match="STANDARD_CRS"):
+    with pytest.raises(ValueError, match="geographic"):
         load_raster(path)
+
+
+def test_load_raster_accepts_any_projected_crs(tmp_path):
+    path = tmp_path / "mollweide.tif"
+    _write_raster(path, crs="ESRI:54009")
+    src = load_raster(path)
+    assert src.crs.is_projected
 
 
 # ---- vector ----------------------------------------------------------------
@@ -110,19 +116,13 @@ def test_load_vector_rejects_invalid_geometry():
         load_vector(bowtie, crs="EPSG:3857")
 
 
-def test_load_vector_warns_on_nonstandard_crs(caplog):
-    with caplog.at_level(logging.WARNING):
-        load_vector(box(0, 0, 1, 1), crs="EPSG:4326")
-    assert "STANDARD_CRS" in caplog.text
-
-
 def test_vector_data_reproject():
     src = load_vector(box(0, 0, 1, 1), crs="EPSG:4326")
-    out = src.reproject()
+    out = src.reproject(STANDARD_CRS)
     assert out.crs == STANDARD_CRS
     assert out.gdf.geometry.iloc[0].bounds[2] > 100  # degrees -> meters
 
 
 def test_vector_data_reproject_noop():
     src = load_vector(box(0, 0, 1, 1), crs="EPSG:3857")
-    assert src.reproject() is src
+    assert src.reproject("EPSG:3857") is src

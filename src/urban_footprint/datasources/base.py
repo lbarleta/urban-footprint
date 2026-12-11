@@ -51,6 +51,11 @@ class BaseRaster(ABC):
     def clip(self, geometry, buffer=STANDARD_BUFFER):
         """Clip the raster to a geometry (with optional buffer in meters).
 
+        Accepts an :class:`~urban_footprint.observation.ObservationArea`
+        (reprojected to the raster CRS automatically) or a bare shapely
+        geometry, which is assumed to already be in the raster CRS. The
+        buffer is applied in the raster CRS, in meters.
+
         Opens the underlying file for the duration of the mask operation
         only — no dataset handle is held between calls.
 
@@ -58,6 +63,8 @@ class BaseRaster(ABC):
             tuple[ndarray, dict]: (clipped array of shape (bands, h, w),
             rasterio-style metadata dict).
         """
+        if hasattr(geometry, "geometry_in"):  # ObservationArea
+            geometry = geometry.geometry_in(self.source.crs)
         with self.source.open() as dataset:
             out_image, out_transform = rasterio.mask.mask(
                 dataset,
